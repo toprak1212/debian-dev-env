@@ -69,4 +69,11 @@ TS_IP=$(tailscale ip -4 2>/dev/null | head -n1 || echo "N/A")
 echo "[INFO] Public IP: $PUBLIC_IP | Tailscale IP: $TS_IP | Hostname: $TS_HOST"
 echo "[READY] Semua layanan aktif dalam hitungan detik!"
 
+# Jalankan custom script /data/init.sh paling terakhir sebelum PID 1 idle
+if [ -f "/data/init.sh" ]; then
+  echo "[INIT] Menjalankan /data/init.sh..."
+  chmod +x /data/init.sh
+  bash /data/init.sh || echo "[WARN] /data/init.sh selesai dengan kode error $?"
+fi
+
 exec tini -s -- tail -f /dev/null
