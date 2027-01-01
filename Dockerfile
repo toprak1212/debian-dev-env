@@ -6,7 +6,7 @@ ENV DEBIAN_FRONTEND=noninteractive \
     TERM=xterm \
     TINI_SUBREAPER=1
 
-# 1. Install paket sistem + Node.js 24 LTS dari repositori resmi NodeSource
+# 1. Install paket sistem + build tools (untuk node-pty) + Node.js 24.14+ LTS
 RUN apt-get update -qq && apt-get install -y -qq --no-install-recommends \
     libterm-readline-gnu-perl \
     sudo \
@@ -17,6 +17,10 @@ RUN apt-get update -qq && apt-get install -y -qq --no-install-recommends \
     unzip \
     ca-certificates \
     gnupg \
+    git \
+    python3 \
+    make \
+    g++ \
     iproute2 \
     iputils-ping \
     net-tools \
@@ -27,6 +31,8 @@ RUN apt-get update -qq && apt-get install -y -qq --no-install-recommends \
     tini && \
     curl -fsSL https://deb.nodesource.com/setup_24.x | bash - && \
     apt-get install -y -qq --no-install-recommends nodejs && \
+    npm install -g @openchamber/web && \
+    npm cache clean --force && \
     apt-get clean && rm -rf /var/lib/apt/lists/*
 
 # 2. Install Caddy static binary
