@@ -53,8 +53,18 @@ for i in $(seq 1 25); do [ -S /var/run/tailscale/tailscaled.sock ] && break; sle
 TS_HOST="${TS_HOSTNAME:-debian-docker}"
 tailscale up --hostname="$TS_HOST" --authkey="${TS_AUTHKEY}"
 
-# Ambil IP Public murni (dengan validasi format IP agar tidak mencetak HTML halaman dokumentasi)
-PUBLIC_IP=$(curl -fsSL --max-time 5 'https://api.ipify.org' | grep -Eo '^[0-9a-fA-F.:]+$' || echo "N/A")
+# Ambil Public IP dengan validasi IPv4 bersih + layanan cadangan
+PUBLIC_IP=$(curl -4fsSL --max-time 8 https://api.ipify.org 2>/dev/null | tr -d '[:space:]')
+if ! [[ "$PUBLIC_IP" =~ ^[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+  PUBLIC_IP=$(curl -4fsSL --max-time 8 https://ifconfig.me 2>/dev/null | tr -d '[:space:]')
+fi
+if ! [[ "$PUBLIC_IP" =~ ^[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+  PUBLIC_IP=$(curl -4fsSL --max-time 8 https://icanhazip.com 2>/dev/null | tr -d '[:space:]')
+fi
+if ! [[ "$PUBLIC_IP" =~ ^[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+  PUBLIC_IP="N/A"
+fi
+
 TS_IP=$(tailscale ip -4 2>/dev/null | head -n1 || echo "N/A")
 echo "[INFO] Public IP: $PUBLIC_IP | Tailscale IP: $TS_IP | Hostname: $TS_HOST"
 echo "[READY] Semua layanan aktif dalam hitungan detik!"
