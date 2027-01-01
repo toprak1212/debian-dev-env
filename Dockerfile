@@ -30,18 +30,18 @@ RUN apt-get update -qq && apt-get install -y -qq --no-install-recommends \
 
 # 2. Install Caddy static binary
 RUN ARCH=$(uname -m) && [ "$ARCH" = "x86_64" ] && C_ARCH="amd64" || C_ARCH="arm64" && \
-    curl -fsSL "https://caddyserver.com{C_ARCH}" -o /usr/local/bin/caddy && \
+    curl -fsSL "https://caddyserver.com/api/download?os=linux&arch=${C_ARCH}" -o /usr/local/bin/caddy && \
     chmod 755 /usr/local/bin/caddy
 
 # 3. Install OpenCode v2
-RUN curl -fsSL https://opencode.ai | bash -s -- --no-modify-path && \
+RUN curl -fsSL https://opencode.ai/v2/install | bash -s -- --no-modify-path && \
     cp /root/.opencode/bin/opencode /usr/local/bin/opencode && \
     cp /root/.opencode/bin/opencode2 /usr/local/bin/opencode2 && \
     chmod 755 /usr/local/bin/opencode /usr/local/bin/opencode2 && \
     rm -rf /root/.opencode
 
 # 4. Install Tailscale
-RUN curl -fsSL https://tailscale.com | sh && \
+RUN curl -fsSL https://tailscale.com/install.sh | sh && \
     apt-get clean && rm -rf /var/lib/apt/lists/*
 
 # 5. Setup user rx (HOME=/data) & helper reboot
