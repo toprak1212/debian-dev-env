@@ -6,7 +6,7 @@ ENV DEBIAN_FRONTEND=noninteractive \
     TERM=xterm \
     TINI_SUBREAPER=1
 
-# 1. Install paket sistem + Node.js & npm langsung ke layer image
+# 1. Install paket sistem + Node.js 24 LTS dari repositori resmi NodeSource
 RUN apt-get update -qq && apt-get install -y -qq --no-install-recommends \
     libterm-readline-gnu-perl \
     sudo \
@@ -16,6 +16,7 @@ RUN apt-get update -qq && apt-get install -y -qq --no-install-recommends \
     gzip \
     unzip \
     ca-certificates \
+    gnupg \
     iproute2 \
     iputils-ping \
     net-tools \
@@ -23,10 +24,10 @@ RUN apt-get update -qq && apt-get install -y -qq --no-install-recommends \
     procps \
     vim-tiny \
     openssh-server \
-    tini \
-    nodejs \
-    npm \
-    && apt-get clean && rm -rf /var/lib/apt/lists/*
+    tini && \
+    curl -fsSL https://deb.nodesource.com/setup_24.x | bash - && \
+    apt-get install -y -qq --no-install-recommends nodejs && \
+    apt-get clean && rm -rf /var/lib/apt/lists/*
 
 # 2. Install Caddy static binary
 RUN ARCH=$(uname -m) && [ "$ARCH" = "x86_64" ] && C_ARCH="amd64" || C_ARCH="arm64" && \
