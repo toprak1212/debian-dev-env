@@ -1,0 +1,59 @@
+FROM debian:bookworm-slim
+
+ENV DEBIAN_FRONTEND=noninteractive \
+    DEBCONF_FRONTEND=noninteractive \
+    DEBCONF_NONINTERACTIVE_SEEN=true \
+    TERM=xterm \
+    TINI_SUBREAPER=1
+
+# 1. Install paket sistem + Node.js & npm langsung ke layer image
+RUN apt-get update -qq && apt-get install -y -qq --no-install-recommends \
+    libterm-readline-gnu-perl \
+    sudo \
+    curl \
+    wget \
+    tar \
+    gzip \
+    unzip \
+    ca-certificates \
+    iproute2 \
+    iputils-ping \
+    net-tools \
+    dnsutils \
+    procps \
+    vim-tiny \
+    openssh-server \
+    tini \
+    nodejs \
+    npm \
+    && apt-get clean && rm -rf /var/lib/apt/lists/*
+
+# 2. Install Caddy static binary
+RUN ARCH=$(uname -m) && [ "$ARCH" = "x86_64" ] && C_ARCH="amd64" || C_ARCH="arm64" && \
+    curl -fsSL "https://caddyserver.com{C_ARCH}" -o /usr/local/bin/caddy && \
+    chmod 755 /usr/local/bin/caddy
+
+# 3. Install OpenCode v2
+RUN curl -fsSL https://opencode.ai | bash -s -- --no-modify-path && \
+    cp /root/.opencode/bin/opencode /usr/local/bin/opencode && \
+    cp /root/.opencode/bin/opencode2 /usr/local/bin/opencode2 && \
+    chmod 755 /usr/local/bin/opencode /usr/local/bin/opencode2 && \
+    rm -rf /root/.opencode
+
+# 4. Install Tailscale
+RUN curl -fsSL https://tailscale.com | sh && \
+    apt-get clean && rm -rf /var/lib/apt/lists/*
+
+# 5. Setup user rx (HOME=/data) & helper reboot
+RUN mkdir -p /data /etc/caddy /run/sshd /var/run/tailscale && \
+    useradd -M -d /data -s /bin/bash -G sudo rx && \
+    echo "rx ALL=(ALL) NOPASSWD:ALL" > /etc/sudoers.d/rx && \
+    chmod 0440 /etc/sudoers.d/rx && \
+    printf '#!/bin/sh\nkill 1 2>/dev/null || pkill -f "tail -f /dev/null"\n' > /usr/local/bin/reboot && \
+    chmod 755 /usr/local/bin/reboot
+
+COPY start.sh /usr/local/bin/start.sh
+RUN chmod 755 /usr/local/bin/start.sh
+
+EXPOSE 7681 22
+CMD ["/usr/local/bin/start.sh"]
